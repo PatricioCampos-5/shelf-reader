@@ -1,0 +1,14 @@
+/* Book Drop kit preset: make every book look like a well-set paperback.
+   Ignores the publisher's fonts, sizes and page margins so your own
+   font, size and margin settings apply; justified text with hyphenation;
+   indented paragraphs without gaps; centred headings. */
+body { margin: 0 !important; }
+* { font-family: inherit !important; }
+listing, plaintext, xmp, samp, tt, kbd, pre, code { font-family: monospace !important; }
+body, p, li { text-align: justify !important; }
+* { hyphens: auto !important; }
+h1, h2, h3, h4, h5, h6 { hyphens: none !important; text-align: center !important; }
+p, li { margin-top: 0 !important; margin-bottom: 0 !important; }
+p { text-indent: 1.2em !important; }
+body, h1, h2, h3, h4, h5, h6, div, li, td, th { text-indent: 0 !important; }
+h1 + p, h2 + p, h3 + p, h4 + p, hr + p { text-indent: 0 !important; }

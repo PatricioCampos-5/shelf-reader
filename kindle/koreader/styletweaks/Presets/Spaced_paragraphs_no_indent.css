@@ -1,0 +1,8 @@
+/* Book Drop kit preset: web-style paragraphs. A half-line gap between
+   paragraphs and no first-line indent, left-aligned without hyphenation.
+   Easier on tired eyes and on narrow screens. */
+p, li { margin-top: 0 !important; margin-bottom: 0 !important; }
+p + p { margin-top: .6em !important; }
+p { text-indent: 0 !important; }
+body, p, li { text-align: left !important; }
+* { hyphens: none !important; }
