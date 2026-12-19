@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shelf — EPUB reader</title>
+<meta name="claude:search" content="An e-reader app for EPUB books that installs on an iPhone home screen. Add books from your Files app, then read them with page turns, highlights, notes, bookmarks, search, a table of contents and adjustable fonts and themes. It looks like a clean Kindle-style library of book covers that opens into a full-screen paged reader.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Shelf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="library">
+  <header class="lib-head wrap">
+    <div>
+      <h1>Library</h1>
+      <p id="libCount" class="muted">Your books stay on this device.</p>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="helpBtn" type="button">Install on iPhone</button>
+      <label class="btn primary" for="fileIn">Add books</label>
+      <input type="file" id="fileIn" class="vh" accept=".epub,application/epub+zip" multiple>
+    </div>
+  </header>
+
+  <section id="hero" class="band"></section>
+
+  <section class="wrap" id="shelf">
+    <div class="lib-tools">
+      <input id="q" type="search" placeholder="Search your library" aria-label="Search your library" autocomplete="off">
+      <div class="seg" id="sort" role="group" aria-label="Sort">
+        <button type="button" data-sort="recent">Recent</button>
+        <button type="button" data-sort="title">Title</button>
+        <button type="button" data-sort="author">Author</button>
+      </div>
+    </div>
+    <div id="grid"></div>
+    <p id="storeNote" class="muted small"></p>
+  </section>
+</main>
+
+<section id="reader" hidden aria-label="Reader">
+  <div id="rhead" class="muted"></div>
+  <div id="vp"><div id="content"></div></div>
+  <div id="ribbon" hidden></div>
+  <div id="status">
+    <button type="button" id="stLeft" aria-label="Change reading progress display"></button>
+    <span id="stRight"></span>
+  </div>
+
+  <div id="rtop" class="chrome">
+    <div class="bar">
+      <button type="button" class="icon" data-act="close" aria-label="Back to library"></button>
+      <div class="rtitle"><b id="rBook"></b><span id="rChap" class="muted"></span></div>
+      <button type="button" class="icon" data-act="toc" aria-label="Contents"></button>
+      <button type="button" class="icon" data-act="search" aria-label="Search in book"></button>
+      <button type="button" class="icon aa" data-act="aa" aria-label="Display settings">Aa</button>
+      <button type="button" class="icon" data-act="notes" aria-label="Notebook"></button>
+      <button type="button" class="icon" data-act="bookmark" aria-label="Bookmark this page"></button>
+    </div>
+  </div>
+  <div id="rbot" class="chrome">
+    <button type="button" id="backPill" hidden></button>
+    <div class="scrub">
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Book position">
+      <div class="row between small"><span id="scrubL"></span><span id="scrubR" class="muted"></span></div>
+    </div>
+  </div>
+</section>
+
+<div id="selbar" hidden role="toolbar" aria-label="Selection"></div>
+<div id="scrim" hidden></div>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <h2 id="sheetTitle"></h2>
+    <button type="button" class="icon" id="sheetClose" aria-label="Close"></button>
+  </div>
+  <div id="sheetBody"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="loading" hidden><div><p id="loadMsg">Opening…</p><div class="pbar"><i id="loadBar"></i></div></div></div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
