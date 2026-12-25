@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matinee</title>
+<meta name="description" content="Keep videos on your phone and pick up where you stopped.">
+<meta name="theme-color" content="#0f3d3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matinee">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{
+  color-scheme:dark;
+  --curtain:#0f3d3a;--fold:#195450;--shade:#092a28;
+  --light:#f4f7ee;--dim:#a9c8c1;--ticket:#ffd35c;--on-ticket:#2b2100;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--curtain)}
+body{margin:0;min-height:100dvh;background:var(--curtain);color:var(--light);
+  font:17px/1.4 ui-rounded,'SF Pro Rounded',system-ui,-apple-system,Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+:focus-visible{outline:3px solid var(--ticket);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+svg{display:block;fill:currentColor}
+
+#library{max-width:720px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 20px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) max(18px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{font-size:32px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:23px;
+  font-weight:700;background:var(--fold);cursor:pointer;white-space:nowrap}
+.btn.main{background:var(--ticket);color:var(--on-ticket)}
+.btn:active{opacity:.8}
+.vh:focus-visible + .btn{outline:3px solid var(--ticket);outline-offset:2px}
+
+#note{margin:0 0 20px;padding:14px 16px;border-radius:12px;background:var(--shade);color:var(--dim);font-size:15px}
+
+.frame{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:var(--shade)}
+.frame img{width:100%;height:100%;object-fit:cover;display:block}
+.track{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.55)}
+.track i{display:block;height:100%;background:var(--ticket)}
+
+/* The last video, stopped on the frame you left it at */
+#hero{display:block;width:100%;margin-bottom:28px}
+#hero .frame{border-radius:18px}
+#hero .track{height:8px}
+#hero .play{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:var(--ticket);color:var(--on-ticket);display:grid;place-items:center}
+#hero .play svg{width:34px;height:34px;margin-left:5px}
+#hero b{display:block;font-size:23px;line-height:1.2;font-weight:800;margin-top:14px;overflow-wrap:anywhere}
+.sub{display:block;color:var(--dim);font-size:15px;margin-top:3px}
+
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:4px}
+li + li{margin-top:14px}
+.open{flex:1;display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center}
+.open .frame{border-radius:8px}
+.open b{font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.more{width:44px;height:52px;display:grid;place-items:center;color:var(--dim);flex:none}
+.more svg{width:22px;height:22px}
+
+#empty{padding:12vh 0 0;max-width:22em}
+#empty h2{font-size:28px;line-height:1.15;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
+#empty p{margin:0 0 22px;color:var(--dim)}
+#space{color:var(--dim);font-size:14px;margin:30px 0 0}
+
+#player{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:5;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;align-items:center;gap:4px;height:52px;flex:none;padding-right:16px}
+.bar button{width:52px;height:52px;display:grid;place-items:center;flex:none}
+.bar svg{width:26px;height:26px}
+.bar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+video{flex:1;width:100%;min-height:0;background:#000}
+#fail{margin:auto;padding:24px;max-width:26em;text-align:center}
+@media(orientation:landscape) and (max-height:500px){.bar{height:40px}.bar button{height:40px}}
+
+dialog{border:0;padding:22px;margin:auto auto 0;width:100%;max-width:520px;color:inherit;background:var(--curtain);
+  border-radius:22px 22px 0 0;padding-bottom:calc(env(safe-area-inset-bottom) + 22px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:block;font-size:15px;color:var(--dim);margin-bottom:6px}
+dialog input{width:100%;min-height:48px;border:2px solid var(--fold);border-radius:10px;background:var(--shade);padding:0 12px;margin-bottom:16px;color:var(--light)}
+dialog .btn{width:100%;margin-top:10px}
+#del{color:#ffb4a2}
+#toast{position:fixed;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:auto;max-width:480px;
+  padding:14px 18px;border-radius:14px;background:var(--light);color:#0b2b29;font-weight:600;z-index:4}
+</style>
+</head>
+<body>
+<main id="library">
+  <header>
+    <h1>Matinee</h1>
+    <div>
+      <input type="file" id="pick" class="vh" accept="video/*,.mp4,.m4v,.mov" multiple>
+      <label class="btn main" for="pick">Add videos</label>
+    </div>
+  </header>
+  <p id="note" hidden></p>
+  <button id="hero" type="button" hidden></button>
+  <ul id="list"></ul>
+  <section id="empty" hidden>
+    <h2>Add a video to start watching</h2>
+    <p>Pick MP4 files from your phone. They’re copied into this app, play without internet, and open where you stopped.</p>
+  </section>
+  <p id="space"></p>
+</main>
+
+<section id="player" aria-label="Player" hidden>
+  <div class="bar">
+    <button type="button" id="back" aria-label="Back to your videos"><svg viewBox="0 0 24 24"><path d="M15.5 3.5 7 12l8.5 8.5 2-2L11 12l6.500-6.500z"/></svg></button>
+    <b id="now"></b>
+  </div>
+  <video id="v" controls playsinline preload="auto"></video>
+  <p id="fail" hidden></p>
+</section>
+
+<dialog id="menu" aria-label="Video options">
+  <form method="dialog" id="menuForm">
+    <label for="name">Name</label>
+    <input id="name" autocomplete="off" required>
+    <button class="btn main" value="save">Save name</button>
+    <button class="btn" type="button" id="restart">Start from the beginning</button>
+    <button class="btn" type="button" id="del">Delete video</button>
+    <button class="btn" type="button" id="cancel">Cancel</button>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const v = $('#v');
+let videos = [];          // {id, name, file, size, added, duration, thumb}
+const urls = new Map();   // thumbnail object URLs, by video id
+
+/* ---------- Storage: IndexedDB, with positions also in localStorage ----------
+   Positions go to both because each can lose a write the other keeps:
+   localStorage reaches disk seconds late if the app is killed, and an
+   IndexedDB write may not finish while the page is closing. Newest wins. */
+let dbp;
+const db = () => dbp ||= new Promise((ok, no) => {
+  const r = indexedDB.open('matinee', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('files'); r.result.createObjectStore('pos'); };
+  r.onsuccess = () => { r.result.onclose = () => { dbp = null; }; ok(r.result); };
+  r.onerror = () => { dbp = null; no(r.error); };
+});
+async function tx(mode, fn) {
+  const d = await db();
+  return new Promise((ok, no) => {
+    const t = d.transaction(['meta', 'files', 'pos'], mode);
+    const r = fn(t.objectStore('meta'), t.objectStore('files'), t.objectStore('pos'));
+    t.oncomplete = () => ok(r?.result);
+    t.onerror = t.onabort = () => no(t.error || r?.error);
+  });
+}
+const saveMeta = m => tx('readwrite', meta => meta.put(m));
+const posKey = id => 'matinee:' + id;
+const pos = new Map();
+const getPos = id => pos.get(id) || {};
+function setPos(id, p) {
+  pos.set(id, p);
+  let kept = true;
+  try { localStorage.setItem(posKey(id), JSON.stringify(p)); } catch { kept = false; }
+  tx('readwrite', (meta, files, store) => store.put(p, id)).catch(() => { if (!kept) toast('Couldn’t save your place. Your phone may be out of space.'); });
+}
+async function loadPos() {
+  for (const m of videos) {
+    const a = await tx('readonly', (meta, files, store) => store.get(m.id));
+    let b; try { b = JSON.parse(localStorage.getItem(posKey(m.id))); } catch {}
+    const p = !b || a?.at > b.at ? a : b;
+    if (p) pos.set(m.id, p);
+  }
+}
+
+/* ---------- Library ---------- */
+const mins = s => s < 60 ? 'Under a minute' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' hr ' + Math.floor(s % 3600 / 60) + ' min';
+function status(m) {
+  const p = getPos(m.id);
+  if (p.done) return 'Watched';
+  if (p.t && m.duration) return mins(m.duration - p.t) + ' left';
+  return m.duration ? mins(m.duration) : 'Not started';
+}
+function frame(m) {
+  const f = document.createElement('span'); f.className = 'frame';
+  if (m.thumb) {
+    if (!urls.has(m.id)) urls.set(m.id, URL.createObjectURL(m.thumb));
+    const i = new Image(); i.alt = ''; i.src = urls.get(m.id); f.append(i);
+  }
+  const p = getPos(m.id), pct = p.done ? 100 : m.duration ? (p.t || 0) / m.duration * 100 : 0;
+  if (pct) { const t = document.createElement('span'); t.className = 'track'; const i = document.createElement('i'); i.style.width = pct + '%'; t.append(i); f.append(t); }
+  return f;
+}
+function text(tag, s, cls) { const e = document.createElement(tag); e.textContent = s; if (cls) e.className = cls; return e; }
+function render() {
+  const at = m => getPos(m.id).at || m.added;
+  videos.sort((a, b) => at(b) - at(a));
+  const cur = videos.find(m => { const p = getPos(m.id); return p.t && !p.done; });
+  const hero = $('#hero');
+  hero.hidden = !cur;
+  hero.replaceChildren();
+  if (cur) {
+    const f = frame(cur), p = document.createElement('span');
+    p.className = 'play'; p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500v17a1 1 0 0 0 1.500.86l14-8.500a1 1 0 0 0 0-1.720l-14-8.500A1 1 0 0 0 5 3.500z"/></svg>';
+    f.append(p);
+    hero.append(f, text('b', cur.name), text('span', status(cur), 'sub'));
+    hero.setAttribute('aria-label', `Continue ${cur.name}, ${status(cur)}`);
+    hero.onclick = () => open(cur);
+  }
+  $('#list').replaceChildren(...videos.map(m => {
+    const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'), o = document.createElement('button');
+    b.type = o.type = 'button'; b.className = 'open'; o.className = 'more';
+    s.append(text('b', m.name), text('span', status(m), 'sub'));
+    b.append(frame(m), s); b.onclick = () => open(m);
+    o.setAttribute('aria-label', 'Options for ' + m.name);
+    o.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    o.onclick = () => options(m);
+    li.append(b, o); return li;
+  }));
+  $('#empty').hidden = videos.length > 0;
+  const total = videos.reduce((n, m) => n + m.size, 0);
+  $('#space').textContent = total ? `Your videos use ${total >= 1e9 ? (total / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(total / 1e6)) + ' MB'} on this phone.` : '';
+}
+let toastT;
+function toast(s, sticky) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(toastT); if (!sticky) toastT = setTimeout(() => t.hidden = true, 5000); }
+
+/* ---------- Adding ---------- */
+function grab(el) { // current frame as a small JPEG
+  return new Promise(ok => {
+    if (!el.videoWidth || el.readyState < 2) return ok(null);
+    try {
+      const c = document.createElement('canvas'), k = Math.min(1, 720 / el.videoWidth);
+      c.width = el.videoWidth * k; c.height = el.videoHeight * k;
+      c.getContext('2d').drawImage(el, 0, 0, c.width, c.height);
+      c.toBlob(ok, 'image/jpeg', .8);
+    } catch { ok(null); }
+  });
+}
+// Length and picture. Best effort: some phones won't decode until play is tapped.
+function probe(file) {
+  return new Promise(ok => {
+    const el = document.createElement('video'), u = URL.createObjectURL(file), out = { duration: 0, thumb: null };
+    let over = false;
+    const end = async () => {
+      if (over) return; over = true; clearTimeout(t);
+      out.thumb = await grab(el);
+      el.removeAttribute('src'); el.load(); URL.revokeObjectURL(u); ok(out);
+    };
+    const t = setTimeout(end, 6000);
+    el.muted = true; el.playsInline = true; el.preload = 'auto';
+    el.onloadedmetadata = () => { if (isFinite(el.duration)) { out.duration = el.duration; el.currentTime = Math.min(10, el.duration * .1); } };
+    el.onseeked = el.onerror = end;
+    el.src = u; el.load();
+  });
+}
+$('#pick').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  try { navigator.storage?.persist?.(); } catch {}
+  let added = 0, problem = '';
+  for (const [i, f] of files.entries()) {
+    toast(files.length > 1 ? `Adding ${i + 1} of ${files.length}. Keep the app open.` : 'Adding your video. Keep the app open.', true);
+    if (videos.some(m => m.file === f.name && m.size === f.size)) { problem = `“${f.name}” is already here.`; continue; }
+    try {
+      const m = { id: crypto.randomUUID(), name: f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') || f.name, file: f.name, size: f.size, added: Date.now(), ...await probe(f) };
+      await tx('readwrite', (meta, store) => { meta.put(m); store.put(f, m.id); });
+      videos.push(m); added++; render();
+    } catch (err) {
+      problem = err?.name === 'QuotaExceededError' ? `There isn’t enough space for “${f.name}”. Delete a video and try again.` : `Couldn’t add “${f.name}”. Try adding it again.`;
+    }
+  }
+  toast(problem || (added > 1 ? `Added ${added} videos` : 'Video added'));
+};
+
+/* ---------- Player ---------- */
+let playing = null, src = '', ready = false, retried = false, lastSave = 0;
+async function load(m) {
+  ready = false;
+  const file = await tx('readonly', (_, store) => store.get(m.id));
+  if (playing !== m) return;
+  if (!file) return fail('This video’s file is missing. Delete it from your list and add it again.');
+  if (src) URL.revokeObjectURL(src);
+  v.src = src = URL.createObjectURL(file);
+  v.load();
+  v.play().catch(() => {}); // if the phone wants a tap first, its play button is showing
+}
+async function open(m) {
+  if (playing) return;
+  playing = m; retried = false;
+  $('#now').textContent = m.name;
+  $('#fail').hidden = true; v.hidden = false;
+  $('#player').hidden = false; $('#library').inert = true; document.body.style.overflow = 'hidden';
+  history.pushState({ player: 1 }, '');
+  $('#back').focus({ preventScroll: true });
+  try { await load(m); } catch { fail('Couldn’t open this video. Close the app, open it again and retry.'); }
+}
+function fail(s) { v.hidden = true; $('#fail').textContent = s; $('#fail').hidden = false; }
+
+// Nothing is saved until we've reached the saved place, or it would be overwritten with 0.
+function resume() {
+  if (!playing || ready) return;
+  const p = getPos(playing.id), t = p.done ? 0 : p.t || 0;
+  if (t && Math.abs(v.currentTime - t) > 1.5) { v.currentTime = t; return; }
+  ready = true;
+}
+v.onloadedmetadata = () => {
+  if (playing && isFinite(v.duration) && v.duration !== playing.duration) { playing.duration = v.duration; saveMeta(playing).catch(() => {}); }
+  resume();
+};
+v.oncanplay = v.onplaying = resume;
+v.onseeked = () => { ready ? save() : resume(); };
+function save() {
+  if (!playing || !ready || !v.duration) return;
+  const left = v.duration - v.currentTime;
+  // Close enough to the end (credits) counts as watched.
+  const done = v.ended || left < Math.min(15, v.duration * .03);
+  if (v.currentTime < 1 && !getPos(playing.id).at) return;
+  setPos(playing.id, { t: v.currentTime, done, at: Date.now() });
+  lastSave = Date.now();
+}
+v.ontimeupdate = () => { if (Date.now() - lastSave > 2000) save(); };
+v.onpause = v.onended = save;
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', save);
+v.onerror = () => {
+  if (!playing || !v.getAttribute('src')) return;
+  // Phones can drop the file while the app is in the background: reopen it once.
+  if (!retried) { retried = true; load(playing).catch(() => fail('Couldn’t open this video. Close the app, open it again and retry.')); return; }
+  fail('This phone can’t play this video’s format. Convert it to MP4 (H.264) and add it again.');
+};
+async function close() {
+  const m = playing; if (!m) return;
+  save();
+  const shot = ready && !v.ended ? grab(v) : null; // draws the frame now, encodes after
+  playing = null; ready = false;
+  v.pause(); v.removeAttribute('src'); v.load();
+  if (src) URL.revokeObjectURL(src); src = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $('#player').hidden = true; $('#library').inert = false; document.body.style.overflow = '';
+  render(); scrollTo(0, 0);
+  const thumb = await shot;
+  if (thumb && videos.includes(m)) {
+    m.thumb = thumb;
+    if (urls.has(m.id)) { URL.revokeObjectURL(urls.get(m.id)); urls.delete(m.id); }
+    saveMeta(m).catch(() => {}); render();
+  }
+}
+$('#back').onclick = () => history.back();
+addEventListener('popstate', close);
+addEventListener('keydown', e => { if (e.key === 'Escape' && playing && !document.fullscreenElement) history.back(); });
+
+/* ---------- Options ---------- */
+let picked = null;
+function options(m) { picked = m; $('#name').value = m.name; $('#restart').hidden = !getPos(m.id).at; $('#menu').showModal(); $('#cancel').focus(); }
+$('#cancel').onclick = () => $('#menu').close();
+$('#menu').onclick = e => { if (e.target === $('#menu')) $('#menu').close(); };
+$('#menuForm').onsubmit = () => {
+  const n = $('#name').value.trim(); if (!n) return;
+  picked.name = n; saveMeta(picked).catch(() => toast('Couldn’t save the name. Try again.')); render();
+};
+$('#restart').onclick = () => { setPos(picked.id, { t: 0, done: false, at: Date.now() }); $('#menu').close(); render(); open(picked); };
+$('#del').onclick = async () => {
+  const m = picked;
+  if (!confirm(`Delete “${m.name}” from this app?`)) return;
+  try {
+    await tx('readwrite', (meta, files, store) => { meta.delete(m.id); files.delete(m.id); store.delete(m.id); });
+    localStorage.removeItem(posKey(m.id)); pos.delete(m.id);
+    if (urls.has(m.id)) { URL.revokeObjectURL(urls.get(m.id)); urls.delete(m.id); }
+    videos = videos.filter(x => x !== m); render(); toast('Video deleted');
+  } catch { toast('Couldn’t delete the video. Try again.'); }
+  $('#menu').close();
+};
+
+/* ---------- Start ---------- */
+(async () => {
+  if (history.state?.player) history.replaceState(null, '');
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!installed && /iPhone|iPad|Android/.test(navigator.userAgent)) {
+    $('#note').hidden = false;
+    $('#note').textContent = /Android/.test(navigator.userAgent)
+      ? 'Install this first: open the browser menu and tap Add to Home screen.'
+      : 'Install this first: tap Share, then Add to Home Screen. Videos you add here in Safari won’t show up in the installed app.';
+  }
+  try { videos = await tx('readonly', meta => meta.getAll()); await loadPos(); render(); }
+  catch { $('#note').hidden = false; $('#note').textContent = 'This browser won’t let the app store videos. Turn off private browsing and reload.'; }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
